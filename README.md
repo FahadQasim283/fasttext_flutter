@@ -53,7 +53,7 @@ On-device text classification and sentence embeddings using [fastText](https://f
 
 ```yaml
 dependencies:
-  fasttext_flutter: ^0.1.1
+  fasttext_flutter: ^0.1.2
 ```
 
 ### 2. Add your model as an asset
