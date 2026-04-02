@@ -1,10 +1,5 @@
-## 0.1.1
-
-- **Fix (Android):** Added missing `aligned.h` header from fastText's bundled
-  intgemm library — resolves `fatal error: 'aligned.h' file not found` when
-  compiling with Android NDK clang.
-- **Fix (Android):** Added `-D_POSIX_C_SOURCE=200809L` build flag to guarantee
-  `posix_memalign` availability on all Android API levels ≥ 24.
+## 0.1.2
+  implement native build hook and FastTextModel wrapper for model inference
 
 ## 0.1.0
 

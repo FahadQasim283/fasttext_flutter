@@ -32,12 +32,16 @@ void main(List<String> args) async {
       if (os != OS.windows) '-fvisibility=hidden',
       // Needed on Android / Linux for math functions (sin, log, etc.)
       if (os == OS.android || os == OS.linux) '-lm',
-      // Android-specific fixes.
-      if (os == OS.android) ...[
-        '-D_POSIX_C_SOURCE=200809L', // POSIX memory APIs
-        '-static-libstdc++',         // statically link C++ stdlib
-      ],
+      // Android-specific: ensure POSIX APIs (posix_memalign) are available.
+      if (os == OS.android) '-D_POSIX_C_SOURCE=200809L',
     ];
+
+    // On Android the default cppLinkStdLib is 'c++_shared', which means
+    // libc++_shared.so must be present at runtime.  The native-assets builder
+    // does NOT bundle that .so into the APK, so the app crashes with
+    // "dlopen failed: library libc++_shared.so not found".
+    // Fix: statically link the C++ standard library on Android.
+    final cppStdLib = (os == OS.android) ? 'c++_static' : null;
 
     final cbuilder = CBuilder.library(
       name: packageName,
@@ -52,6 +56,7 @@ void main(List<String> args) async {
       ],
       flags: flags,
       language: Language.cpp,
+      cppLinkStdLib: cppStdLib,
     );
 
     await cbuilder.run(

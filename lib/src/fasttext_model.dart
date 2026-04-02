@@ -98,8 +98,13 @@ class FastTextModel implements Finalizable {
   /// [path].
   ///
   /// Throws [FastTextException] if the model cannot be loaded.
-  static Future<FastTextModel> load(String path) =>
-      Isolate.run(() => _loadSync(path));
+  static Future<FastTextModel> load(String path) async {
+    // Heavy native work runs in a background isolate.
+    // We return the raw pointer address (int) because Pointer / Finalizable
+    // objects cannot be sent across isolate boundaries.
+    final addr = await Isolate.run(() => _loadInIsolate(path));
+    return FastTextModel._(Pointer<FastTextHandle>.fromAddress(addr));
+  }
 
   /// Loads a fastText model from a Flutter asset key, e.g.
   /// `'assets/model.ftz'`.
@@ -117,7 +122,8 @@ class FastTextModel implements Finalizable {
     return load(file.path);
   }
 
-  static FastTextModel _loadSync(String path) {
+  /// Runs in a background isolate — returns the raw native pointer address.
+  static int _loadInIsolate(String path) {
     final handle = ft_create();
     if (handle == nullptr) {
       throw const FastTextException('Failed to allocate native model handle.');
@@ -136,7 +142,7 @@ class FastTextModel implements Finalizable {
       calloc.free(pathPtr);
       calloc.free(errPtr);
     }
-    return FastTextModel._(handle);
+    return handle.address;
   }
 
   // ---------------------------------------------------------------------------
