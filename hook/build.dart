@@ -32,15 +32,16 @@ void main(List<String> args) async {
       if (os != OS.windows) '-fvisibility=hidden',
       // Needed on Android / Linux for math functions (sin, log, etc.)
       if (os == OS.android || os == OS.linux) '-lm',
-      // Android-specific: ensure POSIX APIs (posix_memalign) are available.
-      // API 24 (Android 7) is the minimum for NDK r17+ and is already set by
-      // the NDK toolchain selected by Flutter.
-      if (os == OS.android) '-D_POSIX_C_SOURCE=200809L',
+      // Android-specific fixes.
+      if (os == OS.android) ...[
+        '-D_POSIX_C_SOURCE=200809L', // POSIX memory APIs
+        '-static-libstdc++',         // statically link C++ stdlib
+      ],
     ];
 
     final cbuilder = CBuilder.library(
       name: packageName,
-      assetName: '${packageName}_bindings_generated.dart',
+      assetName: 'src/${packageName}_bindings_generated.dart',
       sources: [
         'src/fasttext_api.cpp',
         ...fastTextSources,

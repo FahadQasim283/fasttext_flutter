@@ -11,23 +11,39 @@ On-device text classification and sentence embeddings using [fastText](https://f
 
 ---
 
+> **⚠️ Platform Status**
+>
+> Only **Android** has been tested so far.
+> The build infrastructure (native_toolchain_c hooks) is in place for other
+> platforms but **has not been verified**. If you test on iOS, macOS, Linux,
+> or Windows, please open a PR or report your results in the
+> [issue tracker](https://github.com/FahadQasim283/fasttext_flutter/issues).
+>
+> **👋 Contributors welcome!** See [Contributing](#contributing) below.
+
+---
+
+## Platform support
+
+| Platform | Status |
+|---|---|
+| Android (arm64-v8a, armeabi-v7a, x86_64) | ✅ **Verified** |
+| iOS | 🔲 Untested — help wanted |
+| macOS | 🔲 Untested — help wanted |
+| Linux | 🔲 Untested — help wanted |
+| Windows | 🔲 Untested — help wanted |
+
+---
+
 ## Features
 
-| Feature | Supported |
-|---|---|
-| Load `.ftz` quantized models | ✅ |
-| Load `.bin` full models | ✅ |
-| Text classification — `predict()` | ✅ |
-| Top-k predictions with probabilities | ✅ |
-| Sentence embeddings — `computeEmbedding()` | ✅ |
-| Cosine similarity — `FastTextModel.cosineSimilarity()` | ✅ |
-| Unsupervised / word-vector models (cbow, skipgram) | ✅ |
-| Load from file system | ✅ |
-| Load from Flutter assets | ✅ |
-| Background isolate inference (non-blocking UI) | ✅ |
-| Android (arm64, arm, x86_64) | ✅ |
-| iOS (arm64, sim-x86_64, sim-arm64) | ✅ |
-| macOS · Linux · Windows | ✅ |
+- Load `.ftz` (quantized) and `.bin` (full) fastText models
+- `predict()` — top-k text classification for supervised models
+- `computeEmbedding()` — dense sentence-vector embeddings (`Float32List`)
+- `FastTextModel.cosineSimilarity()` — static cosine-similarity helper
+- `FastTextModelType` — detect `supervised`, `cbow`, or `skipgram` at runtime
+- Background-isolate inference — never blocks the UI thread
+- Automatic memory cleanup via `NativeFinalizer` + explicit `close()`
 
 ---
 
@@ -37,7 +53,7 @@ On-device text classification and sentence embeddings using [fastText](https://f
 
 ```yaml
 dependencies:
-  fasttext_flutter: ^0.1.0
+  fasttext_flutter: ^0.1.1
 ```
 
 ### 2. Add your model as an asset
@@ -48,7 +64,7 @@ flutter:
     - assets/model.ftz
 ```
 
-Download a pre-trained language-ID model (917 KB, 177 languages):  
+Download a pre-trained language-ID model (917 KB, 177 languages):
 <https://fasttext.cc/docs/en/language-identification.html>
 
 ---
@@ -60,33 +76,26 @@ Download a pre-trained language-ID model (917 KB, 177 languages):
 ```dart
 import 'package:fasttext_flutter/fasttext_flutter.dart';
 
-// From Flutter assets (most common)
+// From Flutter assets
 final model = await FastTextModel.loadAsset('assets/lid.176.ftz');
 
 // From an absolute file path
 final model = await FastTextModel.load('/sdcard/downloads/model.ftz');
 ```
 
-### Classify text (supervised models)
+### Classify text (supervised models only)
 
 ```dart
-// Top-1 prediction (default)
-final results = await model.predict('Bonjour le monde');
+final results = await model.predict('Bonjour le monde', k: 3);
 print(results.first.cleanLabel);    // fr
 print(results.first.probability);   // 0.9994...
-
-// Top-5
-final top5 = await model.predict('Hello, world!', k: 5);
-
-// With probability threshold
-final preds = await model.predict('Hola', k: 3, threshold: 0.5);
 ```
 
 ### Compute sentence embeddings (all model types)
 
 ```dart
 final vector = await model.computeEmbedding('Flutter developer');
-// → Float32List of length model.dimension (e.g. 10, 100, 300)
+// → Float32List of length model.dimension
 ```
 
 ### Cosine similarity
@@ -95,7 +104,7 @@ final vector = await model.computeEmbedding('Flutter developer');
 final a = await model.computeEmbedding('Flutter developer');
 final b = await model.computeEmbedding('Mobile app developer');
 final sim = FastTextModel.cosineSimilarity(a, b);
-print(sim.toStringAsFixed(4)); // e.g. 0.9797  (1 = identical, 0 = unrelated)
+print(sim.toStringAsFixed(4)); // e.g. 0.9797
 ```
 
 ### Check model type
@@ -110,7 +119,7 @@ print(model.labelCount);   // 0 for unsupervised models
 ### Close the model
 
 ```dart
-model.close(); // frees native memory, safe to call multiple times
+model.close(); // frees native memory; safe to call multiple times
 ```
 
 ---
@@ -119,16 +128,14 @@ model.close(); // frees native memory, safe to call multiple times
 
 ```dart
 final r = results.first;
-r.label       // raw label, e.g. '__label__en'
-r.cleanLabel  // stripped label, e.g. 'en'
+r.label       // raw label e.g. '__label__en'
+r.cleanLabel  // stripped label e.g. 'en'
 r.probability // double in [0.0, 1.0]
 ```
 
 ---
 
 ## Error handling
-
-All native errors are surfaced as `FastTextException`:
 
 ```dart
 try {
@@ -138,17 +145,34 @@ try {
 }
 ```
 
-Calling `predict()` on an unsupervised model also throws `FastTextException`
-with a clear message directing you to `computeEmbedding()` instead.
+Calling `predict()` on an unsupervised model throws `FastTextException` with a
+clear message directing you to `computeEmbedding()` instead.
 
 ---
 
 ## Performance notes
 
-- `.ftz` quantized models are 10–100× smaller than `.bin` and nearly as accurate for classification.
-- `computeEmbedding()` from `.ftz` is approximate — suitable for similarity ranking.
-- `predict()` and `computeEmbedding()` run inside `Isolate.run()` — the UI thread is **never blocked**.
-- Load the model once; keep the `FastTextModel` instance alive across requests.
+- `.ftz` quantized models are 10–100× smaller than `.bin` and nearly as accurate.
+- All inference runs in `Isolate.run()` — the UI thread is never blocked.
+- Load the model once and reuse it across requests.
+
+---
+
+## Contributing
+
+**This package needs your help to support more platforms!**
+
+Only Android has been tested so far. If you can verify (or fix) any of these:
+
+- **iOS** — swipe `hook/build.dart` flags and test on Simulator + device
+- **macOS** — test with `flutter run -d macos` from the `example/` folder
+- **Linux** — test with `flutter run -d linux`
+- **Windows** — test with `flutter run -d windows`
+
+Please open an issue with your results or a PR with fixes at:
+<https://github.com/FahadQasim283/fasttext_flutter>
+
+Every contribution — bug reports, test results, docs fixes — is welcome.
 
 ---
 

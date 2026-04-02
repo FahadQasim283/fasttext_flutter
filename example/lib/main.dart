@@ -60,13 +60,16 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _initModel() async {
+    print('--> App init: Loading fastText model...');
     try {
       final m = await FastTextModel.loadAsset('assets/model.ftz');
+      print('--> App init: Model loaded successfully.');
       setState(() {
         _model = m;
         _loading = false;
       });
     } catch (e) {
+      print('--> App init ERROR: $e');
       setState(() {
         _loadError = e.toString();
         _loading = false;

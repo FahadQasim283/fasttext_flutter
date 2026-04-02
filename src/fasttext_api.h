@@ -4,6 +4,12 @@
 
 #pragma once
 
+#if _WIN32
+#define FT_EXPORT __declspec(dllexport)
+#else
+#define FT_EXPORT __attribute__((visibility("default")))
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -16,17 +22,17 @@ typedef void* FastTextHandle;
 
 /// Creates a new (empty) FastText model handle.
 /// Returns NULL on allocation failure.
-FastTextHandle ft_create(void);
+FT_EXPORT FastTextHandle ft_create(void);
 
 /// Destroys a model handle and frees all associated memory.
 /// Safe to call with NULL.
-void ft_destroy(FastTextHandle handle);
+FT_EXPORT void ft_destroy(FastTextHandle handle);
 
 /// Loads a fastText model from |path| (supports .bin and .ftz).
 /// Returns 0 on success, -1 on failure.
 /// On failure, up to |err_len-1| bytes of the error message are written to
 /// |err| (NUL-terminated).
-int ft_load_model(FastTextHandle handle,
+FT_EXPORT int ft_load_model(FastTextHandle handle,
                   const char* path,
                   char* err,
                   int err_len);
@@ -40,7 +46,7 @@ int ft_load_model(FastTextHandle handle,
 /// [out] count     – actual number of predictions returned (may be < k).
 ///
 /// Returns 0 on success, -1 on failure (error written to err/err_len).
-int ft_predict_k(FastTextHandle handle,
+FT_EXPORT int ft_predict_k(FastTextHandle handle,
                  const char* text,
                  int k,
                  float threshold,
@@ -57,7 +63,7 @@ int ft_predict_k(FastTextHandle handle,
 /// [out] dim – populated with the dimension of the output vector.
 ///
 /// Returns 0 on success, -1 on failure.
-int ft_get_sentence_vector(FastTextHandle handle,
+FT_EXPORT int ft_get_sentence_vector(FastTextHandle handle,
                            const char* text,
                            float* out,
                            int* dim,
@@ -65,21 +71,21 @@ int ft_get_sentence_vector(FastTextHandle handle,
                            int err_len);
 
 /// Returns the embedding dimension of the loaded model, or -1 if not loaded.
-int ft_get_dimension(FastTextHandle handle);
+FT_EXPORT int ft_get_dimension(FastTextHandle handle);
 
 /// Returns the number of output labels in a supervised model.
 /// Returns 0 for unsupervised (cbow/skipgram) models.
-int ft_get_label_count(FastTextHandle handle);
+FT_EXPORT int ft_get_label_count(FastTextHandle handle);
 
 /// Returns the model type:
 ///   1 = cbow (unsupervised)
 ///   2 = skipgram (unsupervised)
 ///   3 = supervised
 ///  -1 = unknown/not loaded
-int ft_get_model_type(FastTextHandle handle);
+FT_EXPORT int ft_get_model_type(FastTextHandle handle);
 
 /// Frees an array of |count| label strings previously returned by ft_predict_k.
-void ft_free_labels(char** labels, int count);
+FT_EXPORT void ft_free_labels(char** labels, int count);
 
 #ifdef __cplusplus
 }  // extern "C"
