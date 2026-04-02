@@ -2,7 +2,7 @@ name: fasttext_flutter
 description: >-
   On-device text classification and sentence embeddings using fastText .ftz
   quantized models via Dart FFI. Supports Android, iOS, macOS, Linux, and Windows.
-version: 0.1.0
+version: 0.1.1
 
 repository: https://github.com/fahadqasim283/fasttext_flutter
 issue_tracker: https://github.com/fahadqasim283/fasttext_flutter/issues

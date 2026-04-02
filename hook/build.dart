@@ -11,8 +11,9 @@ import 'package:logging/logging.dart';
 void main(List<String> args) async {
   await build(args, (input, output) async {
     final packageName = input.packageName;
+    final os = input.config.code.targetOS;
 
-    // Gather all fastText C++ sources from src/third_party/fasttext/
+    // ── Gather all .cc sources from third_party/fasttext/ ──────────────────
     final srcDir = Directory.fromUri(
         input.packageRoot.resolve('src/third_party/fasttext/'));
     final fastTextSources = srcDir
@@ -21,6 +22,21 @@ void main(List<String> args) async {
         .where((f) => f.path.endsWith('.cc'))
         .map((f) => 'src/third_party/fasttext/${f.uri.pathSegments.last}')
         .toList();
+
+    // ── Compiler flags ──────────────────────────────────────────────────────
+    final flags = <String>[
+      '-std=c++17',
+      '-Os',            // optimise for size (important on mobile)
+      '-DNDEBUG',
+      // Hide internal symbols on non-Windows
+      if (os != OS.windows) '-fvisibility=hidden',
+      // Needed on Android / Linux for math functions (sin, log, etc.)
+      if (os == OS.android || os == OS.linux) '-lm',
+      // Android-specific: ensure POSIX APIs (posix_memalign) are available.
+      // API 24 (Android 7) is the minimum for NDK r17+ and is already set by
+      // the NDK toolchain selected by Flutter.
+      if (os == OS.android) '-D_POSIX_C_SOURCE=200809L',
+    ];
 
     final cbuilder = CBuilder.library(
       name: packageName,
@@ -33,20 +49,7 @@ void main(List<String> args) async {
         'src',
         'src/third_party/fasttext',
       ],
-      flags: [
-        // C++ standard
-        '-std=c++17',
-        // Optimise for size (important for mobile)
-        '-Os',
-        '-DNDEBUG',
-        // Hide internal symbols
-        if (!input.config.code.targetOS.toString().contains('windows'))
-          '-fvisibility=hidden',
-        // fastText needs math library on some platforms
-        if (input.config.code.targetOS == OS.android ||
-            input.config.code.targetOS == OS.linux)
-          '-lm',
-      ],
+      flags: flags,
       language: Language.cpp,
     );
 
