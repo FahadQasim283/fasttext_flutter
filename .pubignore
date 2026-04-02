@@ -1,0 +1,26 @@
+# Exclude development & test artifacts from pub.dev uploads.
+# Syntax is identical to .gitignore.
+
+# Model files (users supply their own — never ship binaries in the package)
+*.ftz
+*.bin
+model.ftz
+
+# Jupyter notebooks (development / testing only)
+*.ipynb
+
+# Development planning docs (not useful for package consumers)
+plan.md
+tasks.md
+
+# Editor / IDE configs
+.vscode/
+.idea/
+*.iml
+
+# CI / GitHub Actions (not needed on pub.dev)
+.github/
+
+# OS files
+.DS_Store
+Thumbs.db
